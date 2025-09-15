@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("user") // "admin" or "user"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  audioFiles AudioFile[]
+  links      Link[]
+  
+  @@map("users")
+}
+
+model AudioFile {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String?
+  filename        String   // S3 key or local file path
+  mimeType        String
+  durationSec     Float?
+  sampleRate      Int?
+  channels        Int?
+  sizeBytes       Int?
+  waveformImageKey String?
+  uploadedAt      DateTime @default(now())
+  uploadedBy      String
+  isPublic        Boolean  @default(true)
+  allowDownload   Boolean  @default(true)
+  tags            String?  // JSON string array of tag names
+  
+  // Relations
+  downloads Download[]
+  user      User      @relation(fields: [uploadedBy], references: [id])
+  
+  @@map("audio_files")
+}
+
+model Tag {
+  id   String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  
+  @@map("tags")
+}
+
+model Download {
+  id         String   @id @default(cuid())
+  audioId    String
+  ip         String?
+  userAgent  String?
+  timestamp  DateTime @default(now())
+  
+  // Relations
+  audioFile AudioFile @relation(fields: [audioId], references: [id], onDelete: Cascade)
+  
+  @@map("downloads")
+}
+
+model Link {
+  id           String  @id @default(cuid())
+  title        String
+  url          String
+  description  String?
+  iconUrl      String?
+  addedBy      String
+  isGroupLink  Boolean @default(true)
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  user User @relation(fields: [addedBy], references: [id])
+  
+  @@map("links")
+}
